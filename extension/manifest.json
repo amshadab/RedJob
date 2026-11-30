@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "FakeJob Shield",
+  "version": "1.0.0",
+  "description": "Detect suspicious and fraudulent job listings.",
+
+  "action": {
+    "default_title": "FakeJob Shield"
+  }
+}
