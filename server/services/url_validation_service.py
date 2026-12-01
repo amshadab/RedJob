@@ -3,7 +3,11 @@ import ipaddress
 from urllib.parse import urlparse
 
 def validate_url_format(url:str):
-    parsed_url=urlparse(url)
+    try:
+        parsed_url=urlparse(url)
+        parsed_url.port
+    except ValueError:
+        raise ValueError("Invalid URL or port number")
     
     if parsed_url.scheme not in ["http","https"]:
         raise ValueError("Only HTTP and HTTPS URLs are allowed")

@@ -48,3 +48,20 @@ def test_missing_hostname():
 
     except ValueError:
         assert True
+
+def test_invalid_port_number():
+    try:
+        validate_url_format("https://example.com:99999")
+        assert False, "Invalid port should be rejected"
+
+    except ValueError:
+        assert True
+
+
+def test_invalid_port_text():
+    try:
+        validate_url_format("https://example.com:abc")
+        assert False, "Non-numeric port should be rejected"
+
+    except ValueError:
+        assert True
