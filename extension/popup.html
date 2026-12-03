@@ -1,0 +1,61 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>RedJob</title>
+
+    <link rel="stylesheet" href="popup.css">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <header>
+            <h1>RedJob</h1>
+            <p class="subtitle">AI-powered job scam detection</p>
+        </header>
+
+        <button id="analyzeButton">
+            Analyze Current Page
+        </button>
+
+        <p id="status">
+            Ready to analyze a job listing.
+        </p>
+
+        <!-- Analysis results will appear here -->
+        <div id="resultContainer" class="hidden">
+
+            <div class="result-header">
+                <h2>Analysis Result</h2>
+                <span id="riskLevel"></span>
+            </div>
+
+            <div class="job-details">
+                <h3 id="jobTitle"></h3>
+                <p id="companyName"></p>
+            </div>
+
+            <div class="findings-section">
+                <h3>Findings</h3>
+                <ul id="findingsList"></ul>
+            </div>
+
+            <div class="recommendation-section">
+                <h3>Recommendation</h3>
+                <p id="recommendation"></p>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script src="popup.js"></script>
+
+</body>
+</html>

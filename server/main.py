@@ -1,19 +1,19 @@
-from fastapi import FastAPI, Request
-from server.controllers.job_controller import router as job_router
-from fastapi.exceptions import RequestValidationError
-from server.exceptions.exception_handlers import validation_exception_handler
+from fastapi import FastAPI
+from server.config import APP_NAME,APP_VERSION
+from server.controllers.analyze_controller import router
 
 app = FastAPI(
-    title="FakeJob Shield API",
-    description="Backend API for detecting fraudulent job listings.",
-    version="1.0.0",
+    title=APP_NAME,
+    version=APP_VERSION,
 )
 
-app.add_exception_handler(RequestValidationError, validation_exception_handler)
+app.include_router(router)
 
-app.include_router(job_router)
+@app.get("/health")
+async def health_check():
 
+    return {
+        "status": "healthy",
+        "application": APP_NAME
+    }
 
-@app.get("/")
-def home():
-    return {"message": "FakeJob Shield API is running", "status": "active"}
