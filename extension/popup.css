@@ -1,3 +1,42 @@
+/* =========================================
+   REDJOB THEME – variables
+   Navy = trust, Red = alert/brand, Gray = secondary text
+========================================= */
+
+:root {
+    --navy: #0f172a;
+    --navy-soft: #1e293b;
+    --red: #dc2626;
+    --red-dark: #b91c1c;
+    --gray: #64748b;
+
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-soft: #f1f5f9;
+    --border: #e2e8f0;
+    --text: #1e293b;
+    --text-soft: #475569;
+    --text-muted: #94a3b8;
+    --shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #0b1120;
+        --surface: #111a2e;
+        --surface-soft: #1a2540;
+        --border: #25324d;
+        --text: #f1f5f9;
+        --text-soft: #cbd5e1;
+        --text-muted: #94a3b8;
+        --shadow: none;
+    }
+}
+
+
+/* =========================================
+   GLOBAL RESET
+========================================= */
 
 * {
     margin: 0;
@@ -10,73 +49,154 @@ body {
     min-height: 260px;
     max-height: 580px;
     overflow-y: auto;
-    font-family: Arial, sans-serif;
-    background: #f8fafc;
-    color: #1e293b;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
 }
 
 .container {
     width: 100%;
-    padding: 22px;
+    padding: 20px 22px 22px;
 }
 
-header {
-    text-align: center;
-    margin-bottom: 24px;
+
+/* =========================================
+   SCROLLBAR
+========================================= */
+
+body::-webkit-scrollbar { width: 6px; }
+body::-webkit-scrollbar-track { background: var(--surface-soft); }
+body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+body::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+
+/* =========================================
+   BRAND HEADER (navy band + logo)
+========================================= */
+
+.app-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 22px;
+    background: var(--navy);
+    border-bottom: 3px solid var(--red);
 }
 
-h1 {
-    font-size: 27px;
-    color: #dc2626;
-    margin-bottom: 6px;
+.brand-icon {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+}
+
+.brand-text h1 {
+    font-size: 25px;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.5px;
+    color: #ffffff;
+}
+
+.brand-text h1 .red {
+    color: var(--red);
 }
 
 .subtitle {
-    font-size: 13px;
-    color: #64748b;
+    margin-top: 4px;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    color: #94a3b8;
 }
+
+
+/* =========================================
+   ANALYZE BUTTON (navy, red on focus)
+========================================= */
 
 button {
     width: 100%;
     min-height: 44px;
     padding: 12px;
     border: none;
-    border-radius: 8px;
-    background: #dc2626;
-    color: white;
+    border-radius: 9px;
+    background: var(--navy);
+    color: #ffffff;
+    font-family: inherit;
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.2s;
+    transition:
+        background 0.2s ease,
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+@media (prefers-color-scheme: dark) {
+    button { background: var(--red); }
+    button:hover { background: var(--red-dark); }
 }
 
 button:hover {
-    background: #b91c1c;
+    background: var(--navy-soft);
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.25);
+}
+
+button:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 2px;
+}
+
+button:active {
+    transform: scale(0.98);
 }
 
 button:disabled {
-    background: #94a3b8;
+    background: var(--text-muted);
     cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
 }
+
+
+/* =========================================
+   STATUS MESSAGE
+========================================= */
 
 #status {
     margin-top: 14px;
-    padding: 10px;
-    border-radius: 7px;
-    background: #f1f5f9;
-    color: #64748b;
+    padding: 11px;
+    border-radius: 8px;
+    background: var(--surface-soft);
+    border-left: 3px solid var(--gray);
+    color: var(--text-soft);
     font-size: 12px;
     line-height: 1.5;
     overflow-wrap: anywhere;
 }
 
-.hidden {
-    display: none;
-}
+
+/* =========================================
+   RESULT CONTAINER
+========================================= */
+
+.hidden { display: none; }
 
 #resultContainer {
     margin-top: 22px;
+    animation: resultAppear 0.4s ease;
 }
+
+@keyframes resultAppear {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+
+/* =========================================
+   RESULT HEADER
+========================================= */
 
 .result-header {
     display: flex;
@@ -88,63 +208,293 @@ button:disabled {
 
 .result-header h2 {
     font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
 }
+
+
+/* =========================================
+   RISK LEVEL BADGE
+   (popup.js can still set its own colors)
+========================================= */
 
 #riskLevel {
-    padding: 6px 10px;
+    padding: 7px 11px;
     border-radius: 20px;
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--surface-soft);
+    color: var(--text-soft);
     font-size: 11px;
-    font-weight: bold;
+    font-weight: 700;
+    text-align: center;
+    transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-.job-details {
-    padding: 14px;
-    background: white;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
+
+/* =========================================
+   CARDS (shared look)
+========================================= */
+
+.risk-score-section,
+.job-details,
+.findings-section,
+.recommendation-section,
+.missing-information-section,
+.limitations-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
     margin-bottom: 14px;
+    box-shadow: var(--shadow);
+}
+
+
+/* =========================================
+   RISK SCORE CARD
+========================================= */
+
+.risk-score-section {
+    padding: 20px 16px;
+    text-align: center;
+}
+
+.risk-score-section h3 {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    color: var(--text);
+}
+
+
+/* =========================================
+   CIRCULAR RISK GAUGE
+========================================= */
+
+.risk-gauge {
+    --risk-color: #64748b;
+    --risk-progress: 0%;
+
+    width: 155px;
+    height: 155px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: conic-gradient(
+        from 0deg,
+        var(--risk-color) var(--risk-progress),
+        var(--border) var(--risk-progress)
+    );
+
+    transition: background 0.1s linear;
+    position: relative;
+}
+
+.risk-gauge-inner {
+    width: 127px;
+    height: 127px;
+    border-radius: 50%;
+    background: var(--surface);
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    box-shadow: inset 0 0 0 1px var(--surface-soft);
+}
+
+#riskPercentage {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--risk-color);
+    margin-bottom: 5px;
+    letter-spacing: -1px;
+    font-variant-numeric: tabular-nums;
+}
+
+.risk-gauge-inner span {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--gray);
+    letter-spacing: 0.3px;
+}
+
+#riskDescription {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--risk-color);
+    margin-bottom: 9px;
+    line-height: 1.5;
+}
+
+.risk-score-section small {
+    display: block;
+    font-size: 10px;
+    color: var(--text-muted);
+    line-height: 1.6;
+}
+
+
+/* =========================================
+   JOB DETAILS CARD
+========================================= */
+
+.job-details {
+    padding: 16px;
+    border-left: 3px solid var(--navy);
+}
+
+@media (prefers-color-scheme: dark) {
+    .job-details { border-left-color: var(--gray); }
 }
 
 .job-details h3 {
-    font-size: 15px;
-    margin-bottom: 6px;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: var(--text);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
 }
 
 .job-details p {
     font-size: 12px;
-    color: #64748b;
+    color: var(--gray);
+    line-height: 1.8;
+    overflow-wrap: anywhere;
 }
 
+
+/* =========================================
+   SECTION CARDS
+========================================= */
+
 .findings-section,
-.recommendation-section {
-    padding: 14px;
-    background: white;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    margin-bottom: 14px;
+.recommendation-section,
+.missing-information-section,
+.limitations-section {
+    padding: 15px;
 }
 
 .findings-section h3,
-.recommendation-section h3 {
+.recommendation-section h3,
+.missing-information-section h3,
+.limitations-section h3 {
     font-size: 13px;
-    margin-bottom: 10px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: var(--text);
 }
 
-#findingsList {
+/* Red = warning signs */
+.findings-section {
+    border-left: 3px solid var(--red);
+}
+
+/* Navy = what to do */
+.recommendation-section {
+    border-left: 3px solid var(--navy);
+}
+
+@media (prefers-color-scheme: dark) {
+    .recommendation-section { border-left-color: #38bdf8; }
+}
+
+.missing-information-section {
+    border-left: 3px solid #eab308;
+}
+
+.limitations-section {
+    border-left: 3px solid var(--text-muted);
+}
+
+
+/* =========================================
+   LISTS
+========================================= */
+
+#findingsList,
+#missingInformationList,
+#limitationsList {
     padding-left: 18px;
 }
 
-#findingsList li {
+#findingsList li,
+#missingInformationList li,
+#limitationsList li {
     font-size: 12px;
-    line-height: 1.5;
-    color: #475569;
-    margin-bottom: 7px;
+    line-height: 1.65;
+    color: var(--text-soft);
+    margin-bottom: 10px;
+    overflow-wrap: anywhere;
+}
+
+#findingsList li::marker {
+    color: var(--red);
+}
+
+#findingsList li:last-child,
+#missingInformationList li:last-child,
+#limitationsList li:last-child {
+    margin-bottom: 0;
+}
+
+#findingsList strong {
+    color: var(--text);
+    font-size: 12px;
+}
+
+#findingsList p {
+    margin-top: 5px;
+    font-size: 11px;
+    color: var(--gray);
+    line-height: 1.6;
 }
 
 #recommendation {
     font-size: 12px;
-    line-height: 1.6;
-    color: #475569;
+    line-height: 1.75;
+    color: var(--text-soft);
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================
+   DISCLAIMER
+========================================= */
+
+.disclaimer-section {
+    padding: 13px;
+    background: var(--surface-soft);
+    border-left: 3px solid var(--gray);
+    border-radius: 7px;
+    margin-bottom: 10px;
+}
+
+.disclaimer-section p {
+    font-size: 10px;
+    line-height: 1.7;
+    color: var(--gray);
+}
+
+#resultContainer > *:last-child {
+    margin-bottom: 0;
+}
+
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }

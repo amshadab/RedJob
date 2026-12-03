@@ -1,15 +1,10 @@
 import asyncio
 from google import genai
-from server.config import (
-    GEMINI_API_KEY,
-    GEMINI_EXTRACTION_MODEL,
-    GEMINI_ANALYSIS_MODEL
-)
+from server.config import GEMINI_API_KEY, GEMINI_EXTRACTION_MODEL, GEMINI_ANALYSIS_MODEL
 from google.genai import types
 from google.genai import errors
 from server.schemas.job_extraction_schema import JobExtractionSchema
 from server.schemas.risk_analysis_schema import RiskAnalysisSchema
-
 
 # Maximum number of simultaneous Gemini requests
 MAX_CONCURRENT_GEMINI_REQUESTS = 5
@@ -20,22 +15,13 @@ MAX_RETRIES = 3
 INITIAL_RETRY_DELAY = 2
 
 # Limit simultaneous requests
-gemini_semaphore = asyncio.Semaphore(
-    MAX_CONCURRENT_GEMINI_REQUESTS
-)
+gemini_semaphore = asyncio.Semaphore(MAX_CONCURRENT_GEMINI_REQUESTS)
 
 # Create one reusable Gemini client
-client = genai.Client(
-    api_key=GEMINI_API_KEY
-)
+client = genai.Client(api_key=GEMINI_API_KEY)
 
 
-
-async def generate_response(
-    model: str,
-    prompt: str,
-    config=None
-) -> str:
+async def generate_response(model: str, prompt: str, config=None) -> str:
 
     # Limit simultaneous Gemini requests
     async with gemini_semaphore:
@@ -50,9 +36,7 @@ async def generate_response(
 
                 # Send an asynchronous request to Gemini
                 response = await client.aio.models.generate_content(
-                    model=model,
-                    contents=prompt,
-                    config=config
+                    model=model, contents=prompt, config=config
                 )
 
                 # Return generated text
@@ -82,40 +66,30 @@ async def generate_response(
                 retry_delay *= 2
 
 
-
 async def extract_job_information(prompt: str) -> JobExtractionSchema:
 
-    extraction_config= types.GenerateContentConfig(
-        response_mime_type="application/json",
-        response_schema=JobExtractionSchema
-    )
-    
-    response_text = await generate_response(
-        GEMINI_EXTRACTION_MODEL,
-        prompt,
-        config=extraction_config
+    extraction_config = types.GenerateContentConfig(
+        response_mime_type="application/json", response_schema=JobExtractionSchema
     )
 
-    job_information = JobExtractionSchema.model_validate_json(
-        response_text
+    response_text = await generate_response(
+        GEMINI_EXTRACTION_MODEL, prompt, config=extraction_config
     )
+
+    job_information = JobExtractionSchema.model_validate_json(response_text)
     return job_information
 
+
 async def analyze_job_risk(prompt: str) -> RiskAnalysisSchema:
-    
-    analysis_config=types.GenerateContentConfig(
-        response_mime_type="application/json",
-        response_schema=RiskAnalysisSchema
+
+    analysis_config = types.GenerateContentConfig(
+        response_mime_type="application/json", response_schema=RiskAnalysisSchema
     )
-    
-    response_text=await generate_response(
-        GEMINI_ANALYSIS_MODEL,
-        prompt,
-        config=analysis_config
+
+    response_text = await generate_response(
+        GEMINI_ANALYSIS_MODEL, prompt, config=analysis_config
     )
-    
-    risk_analysis = RiskAnalysisSchema.model_validate_json(
-        response_text
-    )
+
+    risk_analysis = RiskAnalysisSchema.model_validate_json(response_text)
 
     return risk_analysis

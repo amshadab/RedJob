@@ -4,6 +4,12 @@
   "name": "RedJob",
   "version": "1.0.0",
   "description": "Analyze job listings and identify potential job scams.",
+  "icons": {
+    "16": "images/redjob-logo.png",
+    "32": "images/redjob-logo.png",
+    "48": "images/redjob-logo.png",
+    "128": "images/redjob-logo.png"
+},
   "permissions": [
     "activeTab",
     "scripting"

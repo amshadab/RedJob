@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -6,56 +5,128 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>RedJob</title>
+    <title>RedJob - Job Safety Analysis</title>
 
     <link rel="stylesheet" href="popup.css">
 </head>
 
 <body>
 
+    <!-- Brand Header (logo + name + tagline) -->
+    <header class="app-header">
+
+        <!-- RedJob icon (inline SVG, no extra file needed) -->
+        <svg class="brand-icon" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M32 3 55 11v19c0 15-10 25-23 31C19 55 9 45 9 30V11Z" fill="#FFFFFF"/>
+            <path d="M24 47V18h10a8 8 0 0 1 0 16H24" fill="none" stroke="#0F172A" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>
+            <path d="M35 34l8 13" fill="none" stroke="#DC2626" stroke-width="5.5" stroke-linecap="round"/>
+            <path d="M14 27h36" stroke="#DC2626" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+
+        <div class="brand-text">
+            <h1><span class="red">Red</span>Job</h1>
+            <p class="subtitle">AI-Powered Job Scam Detection</p>
+        </div>
+
+    </header>
+
+
     <div class="container">
 
-        <header>
-            <h1>RedJob</h1>
-            <p class="subtitle">AI-powered job scam detection</p>
-        </header>
-
+        <!-- Analyze Button -->
         <button id="analyzeButton">
             Analyze Current Page
         </button>
 
+
+        <!-- Status Message -->
         <p id="status">
             Ready to analyze a job listing.
         </p>
 
-        <!-- Analysis results will appear here -->
+
+        <!-- Analysis Results -->
         <div id="resultContainer" class="hidden">
 
+            <!-- Result Header -->
             <div class="result-header">
                 <h2>Analysis Result</h2>
-                <span id="riskLevel"></span>
+                <span id="riskLevel">Unknown Risk</span>
             </div>
 
+
+            <!-- Risk Score Card -->
+            <div class="risk-score-section">
+                <h3>Job Safety Assessment</h3>
+
+                <div class="risk-gauge" id="riskGauge">
+                    <div class="risk-gauge-inner">
+                        <p id="riskPercentage">Not available</p>
+                        <span>Risk Score</span>
+                    </div>
+                </div>
+
+                <p id="riskDescription">AI-estimated job risk assessment</p>
+
+                <small>AI-estimated score, not a verified probability.</small>
+            </div>
+
+
+            <!-- Job Information -->
             <div class="job-details">
-                <h3 id="jobTitle"></h3>
-                <p id="companyName"></p>
+                <h3 id="jobTitle">Job title unavailable</h3>
+                <p id="companyName">Company: Unknown</p>
+                <p id="jobLocation">Location: Not provided</p>
+                <p id="jobSalary">Salary: Not provided</p>
             </div>
 
+
+            <!-- Findings -->
             <div class="findings-section">
-                <h3>Findings</h3>
+                <h3>Suspicious Findings</h3>
                 <ul id="findingsList"></ul>
             </div>
 
+
+            <!-- Recommendation -->
             <div class="recommendation-section">
-                <h3>Recommendation</h3>
-                <p id="recommendation"></p>
+                <h3>Safety Recommendation</h3>
+                <p id="recommendation">No recommendation available.</p>
+            </div>
+
+
+            <!-- Missing Information -->
+            <div class="missing-information-section">
+                <h3>Missing Job Information</h3>
+                <ul id="missingInformationList"></ul>
+            </div>
+
+
+            <!-- Analysis Limitations -->
+            <div class="limitations-section">
+                <h3>Analysis Limitations</h3>
+                <ul id="limitationsList"></ul>
+            </div>
+
+
+            <!-- Disclaimer -->
+            <div class="disclaimer-section">
+                <p>
+                    RedJob provides AI-based risk assessments.
+                    It cannot guarantee whether a job is genuine
+                    or fraudulent. Always verify important details
+                    independently.
+                </p>
             </div>
 
         </div>
 
     </div>
 
+
+    <!-- JavaScript -->
     <script src="popup.js"></script>
 
 </body>
+
 </html>
