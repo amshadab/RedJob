@@ -1,31 +1,33 @@
+
 from fastapi import APIRouter, HTTPException
+
 from server.schemas.analyze_schema import AnalyzeRequest
-from server.services.gemini_service import send_to_n8n
+from server.services.redjob_service import analyze_job_listing
+
 
 router = APIRouter(prefix="/redjob/api")
 
+
 @router.post("/analyze")
-async def analyze_page(data:AnalyzeRequest):
-    # try:
-    #     job_data=data.model_dump()
-        
-    #     result = await send_to_n8n(job_data)
-        
-    #     return result
-    # except ValueError as error:
-    #     raise HTTPException(status_code=503,
-    #         detail=str(error))
-    # except Exception:
-    #     raise HTTPException(status_code=502,
-    #         detail="Unable to communicate with n8n.")
-    return {
-        "status": "success",
-        "risk_level": "Medium Risk",
-        "job_title": "Backend Developer",
-        "company": "Example Company",
-        "findings": [
-            "Company information needs verification.",
-            "Job description contains limited details."
-        ],
-        "recommendation": "Verify the company and job listing before applying."
-    }
+async def analyze_page(data: AnalyzeRequest):
+
+    try:
+
+        # Run the complete RedJob AI analysis pipeline
+        result = await analyze_job_listing(data)
+
+        # Return the actual analysis results
+        return {
+            "status": "success",
+            **result
+        }
+
+    except Exception as error:
+
+        # Handle unexpected analysis failures
+        print(f"RedJob analysis error: {error}")
+
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to complete job analysis. Please try again later."
+        ) from error

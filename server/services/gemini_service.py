@@ -5,36 +5,117 @@ from server.config import (
     GEMINI_EXTRACTION_MODEL,
     GEMINI_ANALYSIS_MODEL
 )
+from google.genai import types
+from google.genai import errors
+from server.schemas.job_extraction_schema import JobExtractionSchema
+from server.schemas.risk_analysis_schema import RiskAnalysisSchema
 
+
+# Maximum number of simultaneous Gemini requests
 MAX_CONCURRENT_GEMINI_REQUESTS = 5
+# Maximum number of attempts for temporary API failures
+MAX_RETRIES = 3
 
+# Initial waiting time before retrying
+INITIAL_RETRY_DELAY = 2
+
+# Limit simultaneous requests
 gemini_semaphore = asyncio.Semaphore(
     MAX_CONCURRENT_GEMINI_REQUESTS
 )
 
+# Create one reusable Gemini client
 client = genai.Client(
     api_key=GEMINI_API_KEY
 )
 
-async def generate_response(model:str,prompt:str)->str:
+
+
+async def generate_response(
+    model: str,
+    prompt: str,
+    config=None
+) -> str:
+
+    # Limit simultaneous Gemini requests
     async with gemini_semaphore:
-        response = await asyncio.to_thread(
-            client.interactions.create,
-            model=model,
-            store=False
-        )
-        
-        return response.output_text
 
-async def extract_job_information(prompt:str)->str:
-    return await generate_response(
+        # Start the retry waiting time
+        retry_delay = INITIAL_RETRY_DELAY
+
+        # Try the API request up to MAX_RETRIES times
+        for attempt in range(MAX_RETRIES):
+
+            try:
+
+                # Send an asynchronous request to Gemini
+                response = await client.aio.models.generate_content(
+                    model=model,
+                    contents=prompt,
+                    config=config
+                )
+
+                # Return generated text
+                return response.text
+
+            except (errors.ServerError, errors.APIError) as error:
+
+                # Retry only temporary server errors and rate limits
+                status_code = getattr(error, "code", None)
+
+                if status_code not in (429, 500, 502, 503, 504):
+                    raise
+
+                # Stop if all attempts have failed
+                if attempt == MAX_RETRIES - 1:
+                    raise
+
+                # Wait before trying again
+                print(
+                    f"Gemini temporary error {status_code}. "
+                    f"Retrying in {retry_delay} seconds..."
+                )
+
+                await asyncio.sleep(retry_delay)
+
+                # Double the waiting time
+                retry_delay *= 2
+
+
+
+async def extract_job_information(prompt: str) -> JobExtractionSchema:
+
+    extraction_config= types.GenerateContentConfig(
+        response_mime_type="application/json",
+        response_schema=JobExtractionSchema
+    )
+    
+    response_text = await generate_response(
         GEMINI_EXTRACTION_MODEL,
-        prompt
+        prompt,
+        config=extraction_config
     )
 
-async def analyze_job_risk(prompt: str) -> str:
+    job_information = JobExtractionSchema.model_validate_json(
+        response_text
+    )
+    return job_information
 
-    return await generate_response(
+async def analyze_job_risk(prompt: str) -> RiskAnalysisSchema:
+    
+    analysis_config=types.GenerateContentConfig(
+        response_mime_type="application/json",
+        response_schema=RiskAnalysisSchema
+    )
+    
+    response_text=await generate_response(
         GEMINI_ANALYSIS_MODEL,
-        prompt
+        prompt,
+        config=analysis_config
     )
+    
+    risk_analysis = RiskAnalysisSchema.model_validate_json(
+        response_text
+    )
+
+    return risk_analysis
