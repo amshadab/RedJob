@@ -17,3 +17,12 @@ GEMINI_ANALYSIS_MODEL = "gemini-3.5-flash-lite"
 # Application settings
 APP_NAME = "RedJob"
 APP_VERSION = "1.0.0"
+
+if not GEMINI_API_KEY:
+    raise RuntimeError("GEMINI_API_KEY is missing. Add it to server/.env or your environment variables.")
+
+ALLOWED_ORIGINS=[
+    origin.strip()
+    for origin in os.getenv("ALLOWED_ORIGINS","*").split(",")
+    if origin.strip()
+]

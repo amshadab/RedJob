@@ -133,15 +133,27 @@ analyzeButton.addEventListener("click", async () => {
     // Send collected information to FastAPI
     statusMessage.textContent = "Analyzing job information with AI...";
 
-    const apiResponse = await fetch(API_URL, {
-      method: "POST",
+        const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
 
-      headers: {
-        "Content-Type": "application/json",
-      },
-
-      body: JSON.stringify(response.data),
-    });
+    let apiResponse;
+    try {
+      apiResponse = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(response.data),
+        signal: controller.signal,
+      });
+    } catch (fetchError) {
+      if (fetchError.name === "AbortError") {
+        throw new Error("Analysis timed out. Please try again.");
+      }
+      throw fetchError;
+    } finally {
+      clearTimeout(timeoutId);
+    }
 
     // Read backend response
     const result = await apiResponse.json();
@@ -149,6 +161,13 @@ analyzeButton.addEventListener("click", async () => {
     // Check for backend errors
     if (!apiResponse.ok) {
       throw new Error(result.detail || "Backend request failed.");
+    }
+
+    // Handle non-job websites cleanly
+    if (result.status === "not_a_job") {
+      statusMessage.textContent =
+        result.message || "Please open a job listing page and try again.";
+      return;
     }
 
     // Validate backend response

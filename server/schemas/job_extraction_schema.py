@@ -4,6 +4,11 @@ from pydantic import BaseModel, Field
 
 class JobExtractionSchema(BaseModel):
 
+    is_job_listing: bool = Field(
+        default=True,
+        description="True only if this webpage is a job listing or hiring post; False for unrelated pages like games, news, videos, shopping, or homepages."
+    )
+
     # Basic job information
     job_title: str | None = None
     company_name: str | None = None

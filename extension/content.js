@@ -12,11 +12,13 @@ if (!window.__REDJOB_CONTENT_SCRIPT_LOADED__) {
 
         try {
             // Collect basic webpage information
-            const pageTitle = document.title;
-            const pageUrl = window.location.href;
+            const pageTitle = (document.title || "").slice(0, 1000);
+            const pageUrl = (window.location.href || "").slice(0, 2048);
 
             // Collect visible webpage text
-            const pageText = document.body?.innerText || "";
+            // Prefer main job content area to avoid menus, ads, and sidebars
+            const mainContainer = document.querySelector("main, [role='main'], article");
+            const pageText = (mainContainer?.innerText || document.body?.innerText || "").trim();
 
             // Collect all standard and accessibility-based headings
             const headings = Array.from(
@@ -25,7 +27,7 @@ if (!window.__REDJOB_CONTENT_SCRIPT_LOADED__) {
                 )
             )
                 .map(heading => ({
-                    text: heading.innerText.trim(),
+                    text: (heading.innerText || "").trim().slice(0, 500),
                     level: heading.tagName.match(/^H[1-6]$/)
                         ? Number(heading.tagName[1])
                         : Number(heading.getAttribute("aria-level")) || null
@@ -37,11 +39,17 @@ if (!window.__REDJOB_CONTENT_SCRIPT_LOADED__) {
             const metadata = Array.from(
                 document.querySelectorAll("meta")
             )
-                .map(meta => ({
-                    name: meta.getAttribute("name"),
-                    property: meta.getAttribute("property"),
-                    content: meta.getAttribute("content")
-                }))
+                .map(meta => {
+                    const name = meta.getAttribute("name");
+                    const property = meta.getAttribute("property");
+                    const content = meta.getAttribute("content");
+
+                    return {
+                        name: name ? name.slice(0, 200) : null,
+                        property: property ? property.slice(0, 200) : null,
+                        content: content ? content.slice(0, 2000) : null
+                    };
+                })
                 .filter(meta => meta.content)
                 .slice(0, 100);
 
@@ -62,27 +70,16 @@ if (!window.__REDJOB_CONTENT_SCRIPT_LOADED__) {
             )
                 .slice(0, 100)
                 .map(link => ({
-                    text: link.innerText.trim().slice(0, 300),
-                    url: link.href
+                    text: (link.innerText || "").trim().slice(0, 300),
+                    url: (link.href || "").slice(0, 2048)
                 }));
 
-            // Create a copy of the webpage HTML
-            const pageClone = document.documentElement.cloneNode(true);
-
-            // Remove unnecessary or potentially sensitive elements
-            pageClone.querySelectorAll(
-                "script, style, noscript, svg, iframe, form, input, textarea, select, button"
-            ).forEach(element => element.remove());
-
-            // Extract cleaned HTML
-            const pageHtml = pageClone.outerHTML.slice(0, 80000);
-
+            
             // Prepare collected webpage information
             const collectedData = {
                 url: pageUrl,
                 title: pageTitle,
                 text: pageText.slice(0, 60000),
-                html: pageHtml,
                 headings: headings,
                 metadata: metadata,
                 json_ld: jsonLd,

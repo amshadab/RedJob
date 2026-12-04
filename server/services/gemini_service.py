@@ -5,6 +5,9 @@ from google.genai import types
 from google.genai import errors
 from server.schemas.job_extraction_schema import JobExtractionSchema
 from server.schemas.risk_analysis_schema import RiskAnalysisSchema
+import logging
+
+logger=logging.getLogger(__name__)
 
 # Maximum number of simultaneous Gemini requests
 MAX_CONCURRENT_GEMINI_REQUESTS = 5
@@ -40,6 +43,8 @@ async def generate_response(model: str, prompt: str, config=None) -> str:
                 )
 
                 # Return generated text
+                if not response.text:
+                    raise ValueError("Gemini returned an empty response.")
                 return response.text
 
             except (errors.ServerError, errors.APIError) as error:
@@ -55,10 +60,11 @@ async def generate_response(model: str, prompt: str, config=None) -> str:
                     raise
 
                 # Wait before trying again
-                print(
-                    f"Gemini temporary error {status_code}. "
-                    f"Retrying in {retry_delay} seconds..."
-                )
+                logger.warning(
+                 "Gemini temporary error %s. Retrying in %s seconds...",
+                 status_code,
+                 retry_delay,
+             )
 
                 await asyncio.sleep(retry_delay)
 
@@ -66,10 +72,15 @@ async def generate_response(model: str, prompt: str, config=None) -> str:
                 retry_delay *= 2
 
 
-async def extract_job_information(prompt: str) -> JobExtractionSchema:
+async def extract_job_information(
+    prompt: str, system_instruction: str | None = None
+) -> JobExtractionSchema:
 
     extraction_config = types.GenerateContentConfig(
-        response_mime_type="application/json", response_schema=JobExtractionSchema
+        temperature=0.0,
+        system_instruction=system_instruction,
+        response_mime_type="application/json",
+        response_schema=JobExtractionSchema,
     )
 
     response_text = await generate_response(
@@ -80,10 +91,15 @@ async def extract_job_information(prompt: str) -> JobExtractionSchema:
     return job_information
 
 
-async def analyze_job_risk(prompt: str) -> RiskAnalysisSchema:
+async def analyze_job_risk(
+    prompt: str, system_instruction: str | None = None
+) -> RiskAnalysisSchema:
 
     analysis_config = types.GenerateContentConfig(
-        response_mime_type="application/json", response_schema=RiskAnalysisSchema
+        temperature=0.0,
+        system_instruction=system_instruction,
+        response_mime_type="application/json",
+        response_schema=RiskAnalysisSchema,
     )
 
     response_text = await generate_response(

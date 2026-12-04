@@ -45,9 +45,9 @@
 }
 
 body {
-    width: 380px;
-    min-height: 260px;
-    max-height: 580px;
+    width: 100%;
+    min-width: 320px;
+    min-height: 100vh;
     overflow-y: auto;
     font-family: Inter, "Segoe UI", Arial, sans-serif;
     background: var(--bg);
