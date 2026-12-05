@@ -79,6 +79,7 @@ async def extract_job_information(
 
     extraction_config = types.GenerateContentConfig(
         temperature=0.0,
+        seed=42,
         system_instruction=system_instruction,
         response_mime_type="application/json",
         response_schema=JobExtractionSchema,
@@ -99,6 +100,7 @@ async def analyze_job_risk(
 
     analysis_config = types.GenerateContentConfig(
         temperature=0.0,
+        seed=42,
         system_instruction=system_instruction,
         response_mime_type="application/json",
         response_schema=RiskAnalysisSchema,

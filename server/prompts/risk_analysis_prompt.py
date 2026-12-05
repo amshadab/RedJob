@@ -51,10 +51,16 @@ RISK LEVELS:
 
 Low Risk:
 No significant scam indicators are supported by the available evidence.
+Use Low Risk even if fields like salary, company website, office address,
+or recruiter name are omitted on a normal job board listing.
 
 Medium Risk:
-One or more suspicious indicators require further investigation,
-but the evidence does not establish strong scam indicators.
+One or more concrete suspicious indicators (at least one Medium-severity finding)
+require further investigation, such as personal Gmail/Yahoo contact for a large
+company, WhatsApp/Telegram-only hiring, pressure to act immediately, or
+unrealistic pay combined with no verifiable company.
+NEVER assign Medium Risk solely because details like website, address, or
+salary are missing.
 
 High Risk:
 Strong scam indicators are supported by reliable evidence
@@ -72,8 +78,8 @@ Start from 0 and choose a score strictly using these bands:
   - 6 to 15: No real scam indicators, only minor unverified or omitted details.
   - 16 to 24: Minor ambiguity only, no strong fraud evidence.
 - Medium Risk (25 to 64):
-  - 25 to 44: 1 or 2 moderate warning signs (e.g., generic personal email for a corporate role, vague company info, messaging-app-only contact).
-  - 45 to 64: Multiple moderate warning signs or unrealistic pay with weak company verification.
+  - 25 to 44: 1 or 2 concrete moderate warning signs (e.g., generic personal email for a corporate role, messaging-app-only contact, or inconsistent/contradictory company claims—NOT merely missing website/address).
+  - 45 to 64: Multiple concrete moderate warning signs or unrealistic pay combined with suspicious contact details.
 - High Risk (65 to 100):
   - 65 to 84: At least one strong scam indicator supported by clear evidence (registration/interview fee, security deposit, sensitive bank/ID request before offer, guaranteed job with no interview).
   - 85 to 100: Multiple strong scam indicators or explicit upfront payment demand.
