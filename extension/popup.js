@@ -5,8 +5,8 @@ const statusMessage = document.getElementById("status");
 const resultContainer = document.getElementById("resultContainer");
 
 // FastAPI endpoints
-const API_URL = "http://127.0.0.1:8000/redjob/api/analyze";
-const ANALYZE_URL_API = "http://127.0.0.1:8000/redjob/api/analyze-url";
+const API_URL = "https://redjob-production.up.railway.app/redjob/api/analyze";
+const ANALYZE_URL_API = "https://redjob-production.up.railway.app/redjob/api/analyze-url";
 // Convert programming-style names into human-readable labels.
 function formatDisplayText(value) {
   if (typeof value !== "string") {
