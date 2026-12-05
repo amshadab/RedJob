@@ -1,10 +1,12 @@
 const analyzeButton = document.getElementById("analyzeButton");
+const analyzeUrlButton = document.getElementById("analyzeUrlButton");
+const urlInput = document.getElementById("urlInput");
 const statusMessage = document.getElementById("status");
 const resultContainer = document.getElementById("resultContainer");
 
-// FastAPI analyze endpoint
+// FastAPI endpoints
 const API_URL = "http://127.0.0.1:8000/redjob/api/analyze";
-
+const ANALYZE_URL_API = "http://127.0.0.1:8000/redjob/api/analyze-url";
 // Convert programming-style names into human-readable labels.
 function formatDisplayText(value) {
   if (typeof value !== "string") {
@@ -29,7 +31,7 @@ function animateRiskGauge(
   // Start animation from 0%
   let startTime = null;
 
-  // Animation duration: 1.4 seconds
+  // Animation duration: 0.8 seconds (800 ms)
   const duration = 800;
 
   // Set risk color
@@ -79,120 +81,163 @@ function animateRiskGauge(
 }
 
 // =================================
-// ANALYZE BUTTON EVENT LISTENER
+// SHARED BACKEND CALL HELPER
+// =================================
+
+  // Update status banner text and color state (idle, loading, success, warning, error)
+function setStatus(message, state = "idle") {
+  statusMessage.textContent = message;
+  statusMessage.className = `status-${state}`;
+}
+
+// Disable both action buttons while a request is in progress
+function setButtonsDisabled(disabled) {
+  analyzeButton.disabled = disabled;
+  analyzeUrlButton.disabled = disabled;
+}
+
+async function analyzeWithBackend(endpoint, payload, loadingText) {
+  setStatus(loadingText, "loading");
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 45000);
+
+  let apiResponse;
+  try {
+    apiResponse = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+  } catch (fetchError) {
+    if (fetchError.name === "AbortError") {
+      throw new Error("Analysis timed out. Please try again.");
+    }
+    throw fetchError;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+
+  let result;
+  try {
+    result = await apiResponse.json();
+  } catch {
+    throw new Error("Server returned an invalid response.");
+  }
+
+  if (!apiResponse.ok) {
+    throw new Error(result.detail || "Backend request failed.");
+  }
+
+  // Handle non-job pages or blocked/login-required URLs cleanly
+  if (result.status === "not_a_job" || result.status === "cannot_fetch") {
+    setStatus(
+      result.message || "Please open the job listing page and try again.",
+      "warning",
+    );
+    return;
+  }
+
+  if (
+    result.status !== "success" ||
+    !result.job_information ||
+    !result.risk_analysis
+  ) {
+    throw new Error("Invalid analysis response from backend.");
+  }
+
+  displayResults(result);
+  setStatus("Analysis completed successfully.", "success");
+}
+
+// =================================
+// ANALYZE CURRENT PAGE BUTTON
 // =================================
 
 analyzeButton.addEventListener("click", async () => {
-  console.log("RedJob button clicked!");
-
   try {
-    // Disable button during analysis
-    analyzeButton.disabled = true;
-
-    // Hide previous results
+    setButtonsDisabled(true);
     resultContainer.classList.add("hidden");
+    setStatus("Checking current webpage...", "loading");
 
-    statusMessage.textContent = "Checking current webpage...";
-
-    // Get currently active browser tab
     const [tab] = await chrome.tabs.query({
       active: true,
       currentWindow: true,
     });
 
-    // Check whether current tab is accessible
     if (!tab || !tab.id || !tab.url) {
       throw new Error("Unable to access the current tab.");
     }
 
-    // Allow only HTTP and HTTPS websites
     if (!tab.url.startsWith("http://") && !tab.url.startsWith("https://")) {
       throw new Error("Please open a normal website to analyze.");
     }
 
-    statusMessage.textContent = "Collecting webpage information...";
+    setStatus("Collecting webpage information...", "loading");
 
-    // Inject content.js into current webpage
     await chrome.scripting.executeScript({
       target: { tabId: tab.id },
       files: ["content.js"],
     });
 
-    // Request webpage information from content.js
     const response = await chrome.tabs.sendMessage(tab.id, {
       type: "REDJOB_COLLECT_PAGE",
     });
 
-    // Check whether webpage collection succeeded
     if (!response || !response.success) {
       throw new Error(
         response?.error || "Unable to collect webpage information.",
       );
     }
 
-    // Send collected information to FastAPI
-    statusMessage.textContent = "Analyzing job information with AI...";
-
-        const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 30000);
-
-    let apiResponse;
-    try {
-      apiResponse = await fetch(API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(response.data),
-        signal: controller.signal,
-      });
-    } catch (fetchError) {
-      if (fetchError.name === "AbortError") {
-        throw new Error("Analysis timed out. Please try again.");
-      }
-      throw fetchError;
-    } finally {
-      clearTimeout(timeoutId);
-    }
-
-    // Read backend response
-    const result = await apiResponse.json();
-
-    // Check for backend errors
-    if (!apiResponse.ok) {
-      throw new Error(result.detail || "Backend request failed.");
-    }
-
-    // Handle non-job websites cleanly
-    if (result.status === "not_a_job") {
-      statusMessage.textContent =
-        result.message || "Please open a job listing page and try again.";
-      return;
-    }
-
-    // Validate backend response
-    if (
-      result.status !== "success" ||
-      !result.job_information ||
-      !result.risk_analysis
-    ) {
-      throw new Error("Invalid analysis response from backend.");
-    }
-
-    // Display AI analysis
-    displayResults(result);
-
-    statusMessage.textContent = "Analysis completed successfully.";
-
-    console.log("RedJob analysis result:", result);
+    await analyzeWithBackend(
+      API_URL,
+      response.data,
+      "Analyzing job information with AI...",
+    );
   } catch (error) {
-    // Display error message
-    statusMessage.textContent = error.message;
-
+    setStatus(error.message, "error");
     console.error("RedJob error:", error);
   } finally {
-    // Enable button again
-    analyzeButton.disabled = false;
+    setButtonsDisabled(false);
+  }
+});
+
+// =================================
+// ANALYZE PASTED URL BUTTON
+// =================================
+
+analyzeUrlButton.addEventListener("click", async () => {
+  try {
+    const rawUrl = urlInput.value.trim();
+
+    if (!rawUrl.startsWith("http://") && !rawUrl.startsWith("https://")) {
+      throw new Error("Please paste a valid http:// or https:// job link.");
+    }
+
+    setButtonsDisabled(true);
+    resultContainer.classList.add("hidden");
+
+    await analyzeWithBackend(
+      ANALYZE_URL_API,
+      { url: rawUrl },
+      "Fetching job page and analyzing with AI...",
+    );
+  } catch (error) {
+    setStatus(error.message, "error");
+    console.error("RedJob URL error:", error);
+  } finally {
+    setButtonsDisabled(false);
+  }
+});
+
+// Allow pressing Enter inside the URL input to submit
+urlInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !analyzeUrlButton.disabled) {
+    analyzeUrlButton.click();
   }
 });
 
@@ -201,10 +246,7 @@ analyzeButton.addEventListener("click", async () => {
 // =================================
 
 function displayResults(result) {
-  // Get nested job information
   const jobInformation = result.job_information;
-
-  // Get nested risk analysis
   const riskAnalysis = result.risk_analysis;
 
   // =================================
@@ -261,14 +303,13 @@ function displayResults(result) {
       riskMessage = "Risk assessment unavailable.";
   }
 
-  // Check whether percentage is valid
+  // Convert invalid or missing scores to null so the gauge shows N/A
   const hasValidPercentage =
     typeof riskPercentage === "number" &&
     Number.isFinite(riskPercentage) &&
     riskPercentage >= 0 &&
     riskPercentage <= 100;
 
-  // Set target percentage
   const progress = hasValidPercentage ? riskPercentage : null;
 
   // Animate circular gauge and percentage
@@ -290,19 +331,16 @@ function displayResults(result) {
   // JOB INFORMATION
   // =================================
 
-  // Display job title
+  // Populate extracted job details
   document.getElementById("jobTitle").textContent =
     jobInformation.job_title || "Job title unavailable";
 
-  // Display company name
   document.getElementById("companyName").textContent =
     "Company: " + (jobInformation.company_name || "Unknown");
 
-  // Display job location
   document.getElementById("jobLocation").textContent =
     "Location: " + (jobInformation.location || "Not provided");
 
-  // Display salary
   document.getElementById("jobSalary").textContent =
     "Salary: " + (jobInformation.salary || "Not provided");
 

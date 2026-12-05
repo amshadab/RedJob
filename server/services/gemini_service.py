@@ -72,12 +72,14 @@ async def generate_response(model: str, prompt: str, config=None) -> str:
                 retry_delay *= 2
 
 
+# Step 1: Extract structured job fields (thinking disabled for faster extraction)
 async def extract_job_information(
     prompt: str, system_instruction: str | None = None
 ) -> JobExtractionSchema:
 
     extraction_config = types.GenerateContentConfig(
         temperature=0.0,
+        thinking_config=types.ThinkingConfig(thinking_budget=0),
         system_instruction=system_instruction,
         response_mime_type="application/json",
         response_schema=JobExtractionSchema,
@@ -91,6 +93,7 @@ async def extract_job_information(
     return job_information
 
 
+# Step 2: Evaluate scam indicators and assign risk level/score
 async def analyze_job_risk(
     prompt: str, system_instruction: str | None = None
 ) -> RiskAnalysisSchema:

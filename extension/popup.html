@@ -34,14 +34,33 @@
 
     <div class="container">
 
-        <!-- Analyze Button -->
-        <button id="analyzeButton">
-            Analyze Current Page
-        </button>
+        <!-- Action Panel -->
+        <section class="action-card">
+            <!-- Analyze Current Page Button -->
+            <button id="analyzeButton">
+                Analyze Current Page
+            </button>
 
+            <!-- Or Paste Job URL -->
+            <div class="url-divider">
+                <span>or paste a job link</span>
+            </div>
+
+            <div class="url-section">
+                <input
+                    type="url"
+                    id="urlInput"
+                    placeholder="https://example.com/jobs/..."
+                    aria-label="Job listing URL"
+                />
+                <button id="analyzeUrlButton" type="button">
+                    Analyze Pasted URL
+                </button>
+            </div>
+        </section>
 
         <!-- Status Message -->
-        <p id="status">
+        <p id="status" class="status-idle">
             Ready to analyze a job listing.
         </p>
 

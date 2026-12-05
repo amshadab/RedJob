@@ -31,3 +31,6 @@ class AnalyzeRequest(BaseModel):
         default_factory=list, max_length=10
     )
     links: list[LinkData] = Field(default_factory=list, max_length=100)
+
+class AnalyzeUrlRequest(BaseModel):
+    url: str = Field(max_length=2048)

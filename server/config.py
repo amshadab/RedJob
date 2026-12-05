@@ -11,13 +11,20 @@ load_dotenv(os.path.join(BASE_DIR, ".env"))
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 
 # Gemini model configuration
-GEMINI_EXTRACTION_MODEL = "gemini-3.5-flash-lite"
-GEMINI_ANALYSIS_MODEL = "gemini-3.5-flash-lite"
+GEMINI_EXTRACTION_MODEL = (
+    os.getenv("GEMINI_EXTRACTION_MODEL", "gemini-3.5-flash-lite").strip()
+    or "gemini-3.5-flash-lite"
+)
+GEMINI_ANALYSIS_MODEL = (
+    os.getenv("GEMINI_ANALYSIS_MODEL", "gemini-3.5-flash-lite").strip()
+    or "gemini-3.5-flash-lite"
+)
 
 # Application settings
 APP_NAME = "RedJob"
 APP_VERSION = "1.0.0"
 
+# Fail fast on startup if the Gemini API key is missing
 if not GEMINI_API_KEY:
     raise RuntimeError("GEMINI_API_KEY is missing. Add it to server/.env or your environment variables.")
 

@@ -1,8 +1,10 @@
+# Offline FastAPI API tests (Gemini and Scrapling calls are mocked)
 from fastapi.testclient import TestClient
 from server.main import app
 from server.schemas.job_extraction_schema import JobExtractionSchema
 from server.schemas.risk_analysis_schema import RiskAnalysisSchema, FindingSchema
-
+from server.exceptions.scraper_exception import ScrapeBlockedError
+from server.schemas.analyze_schema import AnalyzeRequest
 client = TestClient(app)
 
 
@@ -80,3 +82,62 @@ def test_analyze_non_job_page_skips_risk_analysis(monkeypatch):
     data = response.json()
     assert data["status"] == "not_a_job"
     assert "job listing" in data["message"].lower()
+
+
+
+def test_analyze_url_blocked_returns_cannot_fetch(monkeypatch):
+    async def fake_scrape(url):
+        raise ScrapeBlockedError(
+            "This website requires login. Please open the page and click 'Analyze Current Page'."
+        )
+
+    monkeypatch.setattr("server.controllers.analyze_controller.scrape_job_url", fake_scrape)
+
+    response = client.post(
+        "/redjob/api/analyze-url",
+        json={"url": "https://linkedin.com/jobs/view/123"},
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "cannot_fetch"
+    assert "analyze current page" in data["message"].lower()
+
+
+def test_analyze_url_success_with_mocked_scraper_and_ai(monkeypatch):
+    async def fake_scrape(url):
+        return AnalyzeRequest(
+            url=url,
+            title="Python Developer",
+            text="ABC Tech is hiring. Pay Rs. 1500 registration fee.",
+        )
+
+    async def fake_extract(prompt, system_instruction=None):
+        return JobExtractionSchema(
+            job_title="Python Developer",
+            company_name="ABC Tech",
+            application_method="Pay Rs. 1500 registration fee",
+        )
+
+    async def fake_analyze(prompt, system_instruction=None):
+        return RiskAnalysisSchema(
+            risk_level="High Risk",
+            risk_percentage=85,
+            findings=[],
+            recommendation="Do not pay any registration fee.",
+            limitations=[],
+        )
+
+    monkeypatch.setattr("server.controllers.analyze_controller.scrape_job_url", fake_scrape)
+    monkeypatch.setattr("server.services.redjob_service.extract_job_information", fake_extract)
+    monkeypatch.setattr("server.services.redjob_service.analyze_job_risk", fake_analyze)
+
+    response = client.post(
+        "/redjob/api/analyze-url",
+        json={"url": "https://example.com/jobs/python"},
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "success"
+    assert data["risk_analysis"]["risk_level"] == "High Risk"

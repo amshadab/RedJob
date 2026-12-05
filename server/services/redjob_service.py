@@ -98,7 +98,7 @@ async def analyze_job_listing(page_data: AnalyzeRequest) -> dict:
             "message": "This page does not have enough text to be a job listing. Please open a job listing and try again.",
         }
 
-    # Convert webpage information into readable text
+    # Package webpage fields into JSON evidence for Gemini
     webpage_data = {
         "url": page_data.url,
         "title": page_data.title,
