@@ -7,6 +7,7 @@ from server.prompts.extraction_prompt import EXTRACTION_SYSTEM_INSTRUCTION
 from server.prompts.risk_analysis_prompt import RISK_ANALYSIS_SYSTEM_INSTRUCTION
 from server.schemas.analyze_schema import AnalyzeRequest
 from server.schemas.job_extraction_schema import JobExtractionSchema
+from server.schemas.risk_analysis_schema import RiskAnalysisSchema
 from server.services.gemini_service import (
     analyze_job_risk,
     extract_job_information,
@@ -81,6 +82,37 @@ def save_to_cache(cache_key: str, result: dict) -> None:
         ANALYSIS_CACHE.pop(oldest_key, None)
 
     ANALYSIS_CACHE[cache_key] = (now + CACHE_TTL_SECONDS, result)
+
+
+def normalize_risk_score(risk_analysis: RiskAnalysisSchema) -> RiskAnalysisSchema:
+    """Calculate a fixed risk_percentage from findings so scores stay consistent."""
+    if risk_analysis.risk_level == "Insufficient Information":
+        risk_analysis.risk_percentage = None
+        return risk_analysis
+
+    low_count = sum(1 for f in risk_analysis.findings if f.severity == "Low")
+    medium_count = sum(1 for f in risk_analysis.findings if f.severity == "Medium")
+    high_count = sum(1 for f in risk_analysis.findings if f.severity == "High")
+
+    # Prevent random jumps to Medium Risk when there are no Medium or High findings
+    if risk_analysis.risk_level == "Medium Risk" and medium_count == 0 and high_count == 0:
+        risk_analysis.risk_level = "Low Risk"
+
+    if risk_analysis.risk_level == "High Risk" or high_count > 0:
+        risk_analysis.risk_level = "High Risk"
+        risk_analysis.risk_percentage = min(
+            100, 65 + high_count * 15 + medium_count * 8 + low_count * 3
+        )
+    elif risk_analysis.risk_level == "Medium Risk" or medium_count > 0:
+        risk_analysis.risk_level = "Medium Risk"
+        risk_analysis.risk_percentage = min(
+            64, 25 + medium_count * 12 + low_count * 5
+        )
+    else:
+        risk_analysis.risk_level = "Low Risk"
+        risk_analysis.risk_percentage = min(24, 5 + low_count * 6)
+
+    return risk_analysis
 
 
 async def analyze_job_listing(page_data: AnalyzeRequest) -> dict:
@@ -170,6 +202,9 @@ async def analyze_job_listing(page_data: AnalyzeRequest) -> dict:
         risk_prompt,
         system_instruction=RISK_ANALYSIS_SYSTEM_INSTRUCTION,
     )
+
+    # Replace AI's guessed number with consistent Python math
+    risk_analysis = normalize_risk_score(risk_analysis)
 
     # Store and return both results
     final_result = {

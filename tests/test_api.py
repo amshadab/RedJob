@@ -141,3 +141,42 @@ def test_analyze_url_success_with_mocked_scraper_and_ai(monkeypatch):
     data = response.json()
     assert data["status"] == "success"
     assert data["risk_analysis"]["risk_level"] == "High Risk"
+
+
+def test_normalize_risk_score_prevents_random_medium_jump():
+    from server.services.redjob_service import normalize_risk_score
+
+    # Medium Risk with zero Medium/High findings should normalize back to Low Risk
+    result = normalize_risk_score(
+        RiskAnalysisSchema(
+            risk_level="Medium Risk",
+            risk_percentage=30,
+            findings=[],
+            recommendation="Verify details.",
+        )
+    )
+    assert result.risk_level == "Low Risk"
+    assert result.risk_percentage == 5
+
+    # 1 Medium finding always produces 37%
+    med = normalize_risk_score(
+        RiskAnalysisSchema(
+            risk_level="Medium Risk",
+            risk_percentage=40,
+            findings=[FindingSchema(reason="Gmail", evidence="@gmail", severity="Medium")],
+            recommendation="Verify company email.",
+        )
+    )
+    assert med.risk_level == "Medium Risk"
+    assert med.risk_percentage == 37
+
+    # Insufficient Information always stays None
+    insuff = normalize_risk_score(
+        RiskAnalysisSchema(
+            risk_level="Insufficient Information",
+            risk_percentage=15,
+            findings=[],
+            recommendation="Open full listing.",
+        )
+    )
+    assert insuff.risk_percentage is None
